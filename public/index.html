@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Southern Two Strangers</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:radial-gradient(circle at top,#123f3a,#071a24 55%,#041018);color:#f4f1e6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.card{width:min(680px,100%);background:rgba(255,255,255,.07);border:1px solid rgba(255,215,130,.35);border-radius:28px;padding:28px;backdrop-filter:blur(14px);box-shadow:0 24px 70px #0008}
+.badge{display:inline-block;background:#d9a441;color:#17202a;font-weight:800;padding:6px 12px;border-radius:999px;font-size:12px;letter-spacing:.12em}
+h1{font-size:clamp(34px,7vw,58px);line-height:1;margin:16px 0 10px}h1 span{color:#f2c66d}
+p{color:#d8e2dd;line-height:1.6}input{width:100%;padding:16px;border-radius:16px;border:1px solid #ffffff33;background:#071a24;color:white;font-size:16px;margin:14px 0}
+button{border:0;border-radius:16px;padding:15px 20px;font-weight:800;cursor:pointer;background:#f2c66d;color:#17202a}button.secondary{background:#ffffff18;color:white}
+label{display:flex;gap:10px;align-items:flex-start;color:#d8e2dd;margin:12px 0}label input{width:auto;margin:3px 0}
+#chat{display:none}#messages{height:360px;overflow:auto;background:#04101899;border-radius:20px;padding:16px;margin:16px 0}
+.msg{max-width:78%;padding:11px 14px;border-radius:18px;margin:8px 0;line-height:1.45}.me{margin-left:auto;background:#f2c66d;color:#17202a}.peer{background:#ffffff1c}.sys{text-align:center;color:#9fb3aa;font-size:13px}
+.row{display:flex;gap:10px}.row input{margin:0}.small{font-size:13px;color:#9fb3aa}
+</style></head><body><main class="card">
+<section id="home"><span class="badge">SOUTHERN UNIVERSITY BANGLADESH</span><h1>Southern<br><span>Two Strangers</span></h1>
+<p>Pick a nickname and talk to another Southern student. No account, no real names, no history.</p>
+<input id="nick" maxlength="24" placeholder="Your nickname (example: Night Owl)">
+<label><input type="checkbox" id="agree"><span>I will behave respectfully with students. Email, phone number and inappropriate words are blocked.</span></label>
+<button id="start">Find a stranger</button><p id="status" class="small"></p>
+<p class="small">Chats disappear when either person leaves. Do not share personal information.</p></section>
+<section id="chat"><span class="badge">ANONYMOUS CHAT</span><h2 id="peerTitle">Connected</h2><div id="messages"></div>
+<div class="row"><input id="text" maxlength="500" placeholder="Type a message..."><button id="send">Send</button></div>
+<p><button class="secondary" id="leave">Leave chat</button> <button class="secondary" id="next">Next stranger</button></p></section>
+</main><script>
+let me=null,room=null,events=null;
+const $=id=>document.getElementById(id);
+function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;$('messages').appendChild(d);$('messages').scrollTop=1e9}
+async function join(){if(!$('agree').checked){$('status').textContent='Age good behaviour e tick daw.';return}
+ $('status').textContent='Stranger khujtesi...';
+ const r=await fetch('/api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:$('nick').value||'Stranger'})});
+ const d=await r.json();me=d.id;room=d.room||null;
+ events=new EventSource('/api/events?id='+me);
+ events.addEventListener('matched',e=>{const x=JSON.parse(e.data);room=x.room;openChat(x.peer)});
+ events.addEventListener('message',e=>add(JSON.parse(e.data).text,'peer'));
+ events.addEventListener('left',()=>add('Stranger chat chere gese.','sys'));
+ if(d.status==='matched')openChat(d.peer);else $('status').textContent='Waiting... onno ekjon join korlei chat start hobe.'}
+function openChat(peer){$('home').style.display='none';$('chat').style.display='block';$('peerTitle').textContent='Talking with '+peer;$('messages').innerHTML='';add('Connected. Respectfully kotha bolo.','sys')}
+async function send(){const text=$('text').value.trim();if(!text||!room)return;$('text').value='';
+ const r=await fetch('/api/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:me,room,text})});
+ const d=await r.json();if(!r.ok)add(d.error,'sys');else add(text,'me')}
+async function leave(next){await fetch('/api/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:me,room})});room=null;
+ if(next){$('chat').style.display='none';$('home').style.display='block';join()}else location.reload()}
+$('start').onclick=join;$('send').onclick=send;$('text').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+$('leave').onclick=()=>leave(false);$('next').onclick=()=>leave(true);
+</script></body></html>
