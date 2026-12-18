@@ -6,7 +6,7 @@ function send(res,code,obj){res.writeHead(code,{'Content-Type':'application/json
 function body(req){return new Promise(r=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>{try{r(JSON.parse(d||'{}'))}catch{r({})}})})}
 function emit(id,event,data){const c=clients.get(id);if(c)c.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)}
 const server=http.createServer(async(req,res)=>{
- const u=new URL(req.url,'http://x');
+ const u=new URL(req.url,'http://x'); if(u.searchParams.get('path'))u.pathname='/api/'+u.searchParams.get('path');
  if(u.pathname==='/'){res.writeHead(200,{'Content-Type':'text/html'});return res.end(fs.readFileSync(path.join(__dirname,'public','index.html')))}
  if(u.pathname==='/api/join'&&req.method==='POST'){const b=await body(req);const nick=String(b.nickname||'Stranger').slice(0,24).replace(/[<>]/g,'');const id=crypto.randomUUID();
   if(waiting&&waiting.id!==id&&waiting.nick.toLowerCase()!==nick.toLowerCase()){const room=crypto.randomUUID();const peer=waiting;waiting=null;rooms.set(room,[peer.id,id]);emit(peer.id,'matched',{room,peer:nick});return send(res,200,{id,room,peer:peer.nick,status:'matched'})}
@@ -21,4 +21,5 @@ const server=http.createServer(async(req,res)=>{
   const members=rooms.get(b.room)||[];members.filter(x=>x!==b.id).forEach(x=>emit(x,'left',{}));rooms.delete(b.room);return send(res,200,{ok:true})}
  res.writeHead(404);res.end('Not found');
 });
-server.listen(PORT,()=>console.log('Southern Two Strangers running on',PORT));
+if(require.main===module)server.listen(PORT,()=>console.log('Southern Two Strangers running on',PORT));
+module.exports=server;
