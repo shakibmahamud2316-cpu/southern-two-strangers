@@ -16,6 +16,7 @@ const server=http.createServer(async(req,res)=>{
   if(!text)return send(res,400,{error:'Empty message'}); if(bad.test(text))return send(res,400,{error:'Email / phone number share kora jabe na.'});
   const members=rooms.get(b.room)||[];const peer=members.find(x=>x!==b.id);if(!peer)return send(res,400,{error:'Chat sesh hoye gese.'});
   emit(peer,'message',{text});return send(res,200,{ok:true})}
+ if(u.pathname==='/api/react'&&req.method==='POST'){const b=await body(req);const members=rooms.get(b.room)||[];const peer=members.find(x=>x!==b.id);if(peer)emit(peer,'react',{emoji:String(b.emoji||'❤️').slice(0,4)});return send(res,200,{ok:true})}
  if(u.pathname==='/api/leave'&&req.method==='POST'){const b=await body(req);if(waiting&&waiting.id===b.id)waiting=null;
   const members=rooms.get(b.room)||[];members.filter(x=>x!==b.id).forEach(x=>emit(x,'left',{}));rooms.delete(b.room);return send(res,200,{ok:true})}
  res.writeHead(404);res.end('Not found');
