@@ -25,7 +25,7 @@ let me=null,room=null,events=null;
 const $=id=>document.getElementById(id);
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;$('messages').appendChild(d);$('messages').scrollTop=1e9}
 async function join(){if(!$('agree').checked){$('status').textContent='Age good behaviour e tick daw.';return}
- $('status').textContent='Stranger khujtesi...';
+ $('status').textContent='Stranger khujtesi...';$('start').disabled=true;
  const r=await fetch('/api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nickname:$('nick').value||'Stranger'})});
  const d=await r.json();me=d.id;room=d.room||null;
  events=new EventSource('/api/events?id='+me);
