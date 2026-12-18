@@ -19,7 +19,7 @@ label{display:flex;gap:10px;align-items:flex-start;color:#d8e2dd;margin:12px 0}l
 <p class="small">Chats disappear when either person leaves. Do not share personal information.</p></section>
 <section id="chat"><span class="badge">ANONYMOUS CHAT</span><h2 id="peerTitle">Connected</h2><div id="messages"></div>
 <div class="row"><input id="text" maxlength="500" placeholder="Type a message..."><button id="send">Send</button></div>
-<p><button class="secondary" id="leave">Leave chat</button> <button class="secondary" id="next">Next stranger</button></p></section>
+<p id="reacts"><button class="secondary" onclick="react('❤️')">❤️</button> <button class="secondary" onclick="react('😂')">😂</button> <button class="secondary" onclick="react('👍')">👍</button> <button class="secondary" onclick="react('😮')">😮</button></p><p><button class="secondary" id="leave">Leave chat</button> <button class="secondary" id="next">Next stranger</button></p></section>
 </main><script>
 let me=null,room=null,events=null;
 const $=id=>document.getElementById(id);
@@ -31,12 +31,14 @@ async function join(){if(!$('agree').checked){$('status').textContent='Age good 
  events=new EventSource('/api/events?id='+me);
  events.addEventListener('matched',e=>{const x=JSON.parse(e.data);room=x.room;openChat(x.peer)});
  events.addEventListener('message',e=>add(JSON.parse(e.data).text,'peer'));
+ events.addEventListener('react',e=>add(JSON.parse(e.data).emoji,'peer'));
  events.addEventListener('left',()=>add('Stranger chat chere gese.','sys'));
  if(d.status==='matched')openChat(d.peer);else $('status').textContent='Waiting... onno ekjon join korlei chat start hobe.'}
 function openChat(peer){$('home').style.display='none';$('chat').style.display='block';$('peerTitle').textContent='Talking with '+peer;$('messages').innerHTML='';add('Connected. Respectfully kotha bolo.','sys')}
 async function send(){const text=$('text').value.trim();if(!text||!room)return;$('text').value='';
  const r=await fetch('/api/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:me,room,text})});
  const d=await r.json();if(!r.ok)add(d.error,'sys');else add(text,'me')}
+async function react(emoji){if(!room)return;add(emoji,'me');await fetch('/api/react',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:me,room,emoji})})}
 async function leave(next){await fetch('/api/leave',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:me,room})});room=null;
  if(next){$('chat').style.display='none';$('home').style.display='block';join()}else location.reload()}
 $('start').onclick=join;$('send').onclick=send;$('text').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
